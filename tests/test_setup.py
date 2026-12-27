@@ -102,6 +102,42 @@ async def test_cancel_no_entry(hass, aioclient_mock):
     assert not hass.config_entries.async_entries(DOMAIN)
 
 
+async def test_revocation_and_browser_reauthentication(hass, aioclient_mock):
+    """Reconnect to the same server and keep the existing dashboard entities."""
+    state = await begin(hass, aioclient_mock)
+    flow = hass.config_entries.flow
+    aioclient_mock.post(URL + AUTH + "/token", json=TOKEN)
+    aioclient_mock.get(URL + SNAPSHOT, json=payload())
+    await flow.async_configure(state["flow_id"], {"state": state, "code": "first"})
+    entry = (await flow.async_configure(state["flow_id"]))["result"]
+    await hass.async_block_till_done()
+    before = set(hass.states.async_entity_ids("sensor"))
+    assert len(before) == 10
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(URL + SNAPSHOT, status=401)
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.cockpit_aktuell").state == "off"
+    [repair] = flow.async_progress_by_handler(DOMAIN)
+    assert repair["step_id"] == "reauth_confirm"
+    step = await flow.async_configure(repair["flow_id"], {})
+    assert step["type"] is FlowResultType.EXTERNAL_STEP
+    params = parse_qs(urlsplit(step["url"]).query)
+    again = oauth._decode_jwt(hass, params["state"][0])
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(URL + AUTH + "/token", json={**TOKEN, "refresh_token": "new-login"})
+    aioclient_mock.post(URL + AUTH + "/revoke", status=200)
+    aioclient_mock.get(URL + SNAPSHOT, json=payload())
+    await flow.async_configure(again["flow_id"], {"state": again, "code": "second"})
+    result = await flow.async_configure(again["flow_id"])
+    assert result["reason"] == "reauth_successful"
+    await hass.async_block_till_done()
+    assert hass.config_entries.async_entries(DOMAIN) == [entry]
+    assert entry.data["token"]["refresh_token"] == "new-login"
+    assert set(hass.states.async_entity_ids("sensor")) == before
+    assert hass.states.get("binary_sensor.cockpit_aktuell").state == "on"
+
+
 async def test_outdated_server(hass, aioclient_mock):
     aioclient_mock.get(URL + "/healthz", json={**HEALTH, "version": "7.10.0"})
     result = await hass.config_entries.flow.async_init(
