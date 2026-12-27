@@ -1,0 +1,36 @@
+{
+  "title": "Cockpit",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Cockpit",
+        "description": "Enter the HTTPS address of your Cockpit server. You'll sign in to Cockpit and approve access to today's summary. The name identifies this installation in Cockpit.",
+        "data": {
+          "url": "Cockpit server",
+          "name": "Name of this Home Assistant instance"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect Cockpit",
+        "description": "Sign in again to restore the daily summary. Your existing sensors will be kept."
+      },
+      "auth": {
+        "title": "Sign in to Cockpit",
+        "description": "Open Cockpit and allow read-only access to today's readiness, recovery and next workout."
+      }
+    },
+    "error": {
+      "invalid_url": "Enter an HTTPS hostname without a path, credentials or query.",
+      "cannot_connect": "Check the server address, network and TLS certificate.",
+      "upgrade": "Update Cockpit to version 7.11.0 or later."
+    },
+    "abort": {
+      "already_configured": "This server is already connected.",
+      "invalid_auth": "Cockpit did not grant the required read-only access.",
+      "reauth_successful": "Cockpit has been reconnected.",
+      "user_rejected_authorize": "The login was cancelled.",
+      "oauth_failed": "The connection could not be completed. Start again.",
+      "oauth_unauthorized": "The approval has expired. Start again."
+    }
+  }
+}

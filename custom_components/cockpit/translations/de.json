@@ -1,0 +1,36 @@
+{
+  "title": "Cockpit",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Cockpit verbinden",
+        "description": "Gib die HTTPS-Adresse deines Cockpit-Servers ein. Melde dich anschließend in Cockpit an und bestätige den Lesezugriff. Der Name hilft dir, diese Installation in Cockpit zu erkennen.",
+        "data": {
+          "url": "Cockpit-Server",
+          "name": "Name dieser Home-Assistant-Instanz"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Cockpit erneut verbinden",
+        "description": "Melde dich erneut an, um die Tagesübersicht wieder zu laden. Deine Sensoren bleiben erhalten."
+      },
+      "auth": {
+        "title": "In Cockpit anmelden",
+        "description": "Öffne Cockpit und erlaube den Lesezugriff auf Tagesform, Erholung und das nächste Training."
+      }
+    },
+    "error": {
+      "invalid_url": "Gib einen HTTPS-Hostnamen ohne Pfad, Zugangsdaten oder Suchparameter ein.",
+      "cannot_connect": "Prüfe Serveradresse, Netzwerk und TLS-Zertifikat.",
+      "upgrade": "Aktualisiere Cockpit auf Version 7.11.0 oder neuer."
+    },
+    "abort": {
+      "already_configured": "Dieser Server ist schon verbunden.",
+      "invalid_auth": "Cockpit hat den benötigten Lesezugriff nicht gewährt.",
+      "reauth_successful": "Cockpit wurde erneut verbunden.",
+      "user_rejected_authorize": "Die Anmeldung wurde abgebrochen.",
+      "oauth_failed": "Die Verbindung konnte nicht hergestellt werden. Starte die Einrichtung erneut.",
+      "oauth_unauthorized": "Die Freigabe ist abgelaufen. Starte die Einrichtung erneut."
+    }
+  }
+}

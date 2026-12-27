@@ -1,94 +1,40 @@
 # Cockpit for Home Assistant
 
-See today's readiness, recovery and next workout on one card. Tap anywhere on the card or press Enter to open the snapshot sensor in Home Assistant. The card supports English and German, full and compact layouts, and light and dark themes.
+Connect your Cockpit server once. Home Assistant creates sensors for readiness, recovery, sleep and today's next workout. Sign in through your browser. **No YAML, API key or client secret is needed.**
+
+## Connect
+
+You need HACS, Home Assistant 2026.10.4 or newer with [My Home Assistant](https://www.home-assistant.io/integrations/my/), and Cockpit 7.11.0 or newer with sign-in enabled. Your browser and Home Assistant must both reach the same HTTPS address and trust its certificate. No inbound port forwarding is required.
+
+1. [Open Cockpit in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=jancrab&repository=ha-cockpit&category=integration). Alternatively, in **HACS → Custom repositories** add `https://github.com/jancrab/ha-cockpit` as **Integration**. Download it and restart Home Assistant.
+2. [Add the Cockpit integration](https://my.home-assistant.io/redirect/config_flow_start/?domain=cockpit) under **Settings → Devices & services → Add integration**. Enter the Cockpit server address. Optionally name this Home Assistant instance so you can identify it later.
+3. Sign in to Cockpit as an administrator and approve read-only access. Confirm your Home Assistant instance when prompted. Keep the setup window open until the connection finishes.
+
+My Home Assistant sends the browser back to your instance with a short-lived authorization code. Home Assistant exchanges it directly with Cockpit using PKCE, stores the credentials and renews them automatically. Your Cockpit password stays in Cockpit. If you see a reauthentication prompt, follow the sign-in link again.
+
+## Use your sensors
+
+Home Assistant requests a single day summary every five minutes. Each installation gets a device with the following entities. The default names match the original German dashboard.
+
+| Entity | Value |
+| --- | --- |
+| `sensor.cockpit_datenstand` | Timestamp and the complete v1 snapshot for the card |
+| `binary_sensor.cockpit_aktuell` | Snapshot freshness |
+| `sensor.cockpit_tagesform`, `sensor.cockpit_tagesform_stufe` | Readiness and level |
+| `sensor.cockpit_erholung`, `sensor.cockpit_hrv`, `sensor.cockpit_ruhepuls`, `sensor.cockpit_schlaf` | Recovery, HRV, resting pulse and sleep |
+| `sensor.cockpit_training`, `sensor.cockpit_training_beginn`, `sensor.cockpit_training_dauer` | Workout, start and duration |
+
+Add individual entities to a dashboard or install the optional [Cockpit dashboard card](https://github.com/jancrab/ha-cockpit-card) through HACS. Select the timestamp sensor in the visual editor. Entity IDs may differ if a name is taken. Missing measurements are unavailable. A missing measurement does not hide a valid workout.
 
 <p>
-  <img src="docs/light.png" alt="English card with readiness, recovery metrics and a cycling session" width="46%">
-  <img src="docs/dark.png" alt="German card in dark mode with a strength session" width="46%">
+  <img src="docs/light.png" alt="Optional dashboard card with fictional readiness and recovery" width="46%">
+  <img src="docs/dark.png" alt="Optional card in German with simulated workout data" width="46%">
 </p>
 
-Both images show simulated data. To try the card offline, [download the project](https://github.com/jancrab/ha-cockpit/archive/refs/heads/main.zip), extract it and open [demo/index.html](demo/index.html). The preview includes a small stand-in for Home Assistant icons and the sensor details action.
+## Disconnect or migrate
 
-## Add the card
+- Under **System → Verbindungen → Home Assistant** in Cockpit you can review each connection, check its last access and revoke it. Removing the integration also requests revocation. If Cockpit was unreachable, revoke the connection there manually.
+- Dashboard data may be visible to other users of your Home Assistant instance and retained in its history. Protect your Home Assistant backups.
+- If you installed the former dashboard plugin from this repository, remove its old HACS entry and resource first. The card now lives in [ha-cockpit-card](https://github.com/jancrab/ha-cockpit-card) and retains its card type. Remove the old REST package before connecting to avoid duplicate sensors. Once connected, revoke its old token and remove the unused secret.
 
-With the module registered and a Cockpit snapshot sensor available, choose **Edit dashboard → Add card → Cockpit**. Select the sensor and layout. Open **Display options** to edit the title or hide the metrics or next workout. You can also paste this into a manual card.
-
-```yaml
-type: custom:ha-cockpit
-entity: sensor.cockpit_datenstand
-```
-
-| Option | Default | Description |
-| --- | --- | --- |
-| `entity` | Required | Snapshot sensor with Cockpit v1 attributes |
-| `layout` | `full` | Use `compact` for a short text header without the landscape |
-| `name` | Training today | Custom title, translated default when omitted |
-| `show_metrics` | `true` | Recovery, sleep, resting heart rate and heart rate variability |
-| `show_training` | `true` | Next open workout, rest day or plan status |
-
-## 1. Connect the data source
-
-**Already have the Cockpit package?** Reuse the snapshot entity. Check the actual entity ID under **Developer tools → States**. The card uses the timestamp sensor with `schema_version`, `date`, `valid_until`, `readiness`, `recovery` and `training` attributes. See the [synthetic v1 response](examples/fixture.json). A single readiness percentage does not contain the workout.
-
-A new installation needs an existing Cockpit server with the v1 Home Assistant endpoint (Cockpit 7.10.0 or a compatible implementation). This repository provides the dashboard component and example configuration. The server and training data are separate.
-
-1. With authentication enabled on Cockpit, issue a dedicated read-only token on the server. Keep the token out of the card, public files and browser.
-
-   ```sh
-   python -m server.auth home-assistant-token --username home-assistant --days 90
-   ```
-
-2. In your Home Assistant configuration directory, add this entry to `secrets.yaml`. Replace the placeholder with your own token and keep the word `Bearer`.
-
-   ```yaml
-   cockpit_ha_authorization: "Bearer REPLACE_WITH_YOUR_TOKEN"
-   ```
-
-3. Copy [examples/package.yaml](examples/package.yaml) to `packages/cockpit.yaml`. Replace `COCKPIT-LAN-ADRESSE` with the local HTTPS hostname on the server certificate. Home Assistant must trust that certificate. Keep TLS verification on. The package uses one [REST request](https://www.home-assistant.io/integrations/rest/) every five minutes.
-
-4. Merge the following into `configuration.yaml`. If you already load the entire packages directory, skip this include.
-
-   ```yaml
-   homeassistant:
-     packages:
-       cockpit: !include packages/cockpit.yaml
-   ```
-
-5. Check your configuration, restart Home Assistant and confirm that the snapshot sensor has a current timestamp. The package also provides individual metrics for the optional [built-in dashboard](examples/dashboard.yaml). Its [German setup guide](examples/README.md) includes token rotation and removal. Installing the card does not require adding that dashboard.
-
-The snapshot includes health data. Choose who can access the dashboard and review which sensors your Home Assistant recorder retains. Keep the server on the local network. The card makes no network requests and sends no commands.
-
-## 2. Install the frontend module
-
-### HACS
-
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jancrab&repository=ha-cockpit&category=plugin)
-
-In HACS add `https://github.com/jancrab/ha-cockpit` as a custom **Dashboard** repository. Download Cockpit and reload your browser. Verify that the JavaScript module resource is registered once at `/hacsfiles/ha-cockpit/ha-cockpit.js`. See [HACS dashboard plugins](https://www.hacs.xyz/docs/publish/plugin/).
-
-### Manual installation
-
-1. Download [ha-cockpit.js](https://raw.githubusercontent.com/jancrab/ha-cockpit/main/dist/ha-cockpit.js) and copy it to `/config/www/ha-cockpit.js`. If you created the `www` directory, restart Home Assistant.
-2. Under **Settings → Dashboards → Resources**, register `/local/ha-cockpit.js?v=0.1.0` as a JavaScript module. Reload your browser and [add the card](#add-the-card).
-3. For an update, replace the file and change the version on the existing resource. Avoid duplicate resources.
-
-## Reading the card
-
-- Readiness and recovery are independent. If a measurement is missing or outdated, a valid workout can still appear. A dash means no value was supplied. A real zero stays visible.
-- The snapshot expires at the server's deadline, after at most 15 minutes or at midnight in the Cockpit training day (Europe/Berlin). Times on the card follow Home Assistant's locale and display time zone.
-- The plan distinguishes rest, completed and skipped sessions, an unassigned day, no plan and an unavailable plan. An unknown start time or duration is omitted.
-- **Entity not found** means you should check the sensor ID. **Snapshot expired** means you should check the REST sensor, its token and the system clock. An incompatible sensor or schema is reported separately.
-
-## Development
-
-Use Node.js 22 or newer. CI uses Node.js 24.
-
-```sh
-npm ci
-npm run check
-npm run dev
-```
-
-Open [the local preview](http://127.0.0.1:4173). Rebuild after source changes. To check the actual offline bundle, run `npx playwright install chromium` and `npm run check:browser`. See [development notes](docs/working-guide.md).
-
-[MIT license](LICENSE). The bundle includes [Lit](docs/LIT-LICENSE.txt) under BSD-3-Clause. The mountain scene is original SVG artwork.
+[Development and tests](docs/working-guide.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)

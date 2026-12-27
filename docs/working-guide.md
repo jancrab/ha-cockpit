@@ -1,24 +1,18 @@
-# Working on Cockpit
+# Working on the integration
 
-## Snapshot contract
+Home Assistant loads `custom_components/cockpit`. Keep the manifest version, HACS minimum version and test environment compatible. Update both translations alongside `strings.json`. The [card](https://github.com/jancrab/ha-cockpit-card) is maintained separately.
 
-One sensor supplies the entire card. Its state is the timestamp from `generated_at`. Other fields are JSON attributes from [the example response](../examples/fixture.json). The card accepts schema 1 and never infers a new sport, date or missing measurement. Day matching follows Europe/Berlin. Formatting follows Home Assistant. Use only synthetic examples here.
+## Test
 
-## Editor and lifecycle
+On Linux with Python 3.14 in a virtual environment, run
 
-Keep the native entities editor bootstrap in `getConfigElement`. Home Assistant can register `ha-form` lazily. The two forms only receive their own fields. Merge changes into the full configuration to preserve unknown settings. When an HA context is present, release it on detach and ignore callbacks from a previous connection. Continue to accept a reused `hass` object when no context is provided.
+```sh
+python -m pip install pytest-homeassistant-custom-component==0.13.375
+python -m pytest -q tests
+```
 
-The expiry timer invalidates displayed data while HA is silent. It does not poll. The sensor package handles polling. On reconnect and visibility changes recalculate freshness.
+The config flow tests use Home Assistant's own entry manager, PKCE implementation and virtual sensors with simulated network responses. Model tests need only pytest and the local time zone database. See the [synthetic snapshot](../examples/fixture.json).
 
-## Checks
+## Verify a local installation
 
-1. Run `npm ci` and `npm run check`. The latter runs Node tests and builds the single Lit module with esbuild.
-2. Run `npx playwright install chromium` once. `npm run check:browser` checks the offline preview at 280, 360 and 480 pixels with reduced motion, two themes, both layouts and keyboard input. Add `-- --screenshots` to refresh the synthetic screenshots.
-3. For interactive inspection run `npm run dev`. Test missing values, error states, long titles, configuration changes and focus.
-4. In a real HA instance, reload the dashboard, add the card, open the editor immediately, save and reopen it. Verify the configured sensor, live updates and the native details dialog. A mock cannot establish this result.
-
-## Packaging
-
-The repository, custom element and file stem are `ha-cockpit`. Keep `hacs.json`, the build and the tag workflow aligned. Releases use matching package, lock, changelog and tag versions. Check the HACS workflow and actual release download after an authorized release.
-
-See the [Home Assistant card API](https://contributors.home-assistant.io/frontend/custom-ui/card/) and [HACS plugin guidelines](https://www.hacs.xyz/docs/publish/plugin/).
+Use an isolated test account and synthetic data. Install via HACS, restart Home Assistant and add Cockpit. Cancel once and check that no entry exists. Sign in, approve, confirm the new device and check entity values. Restart, observe a refresh, revoke the instance in Cockpit, and follow the reauthentication prompt. Removing the integration should disconnect only that instance. Never include request URLs with authorization parameters in bug reports.
