@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-14",
+  "generated_at": "2026-12-14T08:00:00+01:00",
+  "valid_until": "2026-12-14T08:15:00+01:00",
+  "readiness": {
+    "status": "available",
+    "date": "2026-12-14",
+    "value": 82,
+    "tier": "green",
+    "label": "Hoch"
+  },
+  "recovery": {
+    "status": "available",
+    "date": "2026-12-14",
+    "score": 81,
+    "hrv_ms": 60,
+    "resting_hr_bpm": 50,
+    "sleep_hours": 7.5
+  },
+  "training": {
+    "status": "planned",
+    "label": "Heute geplant",
+    "open_count": 1,
+    "next": {
+      "sport": "cycling",
+      "sport_label": "Radfahren",
+      "start": "2026-12-14T17:30+01:00",
+      "duration_min": 75
+    }
+  }
+}

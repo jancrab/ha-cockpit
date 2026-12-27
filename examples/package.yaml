@@ -1,0 +1,125 @@
+# Home Assistant package: copy to <config>/packages/cockpit.yaml. Setup: README.md in this folder.
+# One request every five minutes feeds every entity below. The token lives only in secrets.yaml.
+rest:
+  - resource: "https://COCKPIT-LAN-ADRESSE/api/ui/v1/home-assistant"
+    method: GET
+    scan_interval: 300
+    timeout: 20
+    verify_ssl: true
+    headers:
+      Authorization: !secret cockpit_ha_authorization
+      Accept: application/json
+    sensor:
+      - name: "Cockpit Datenstand"
+        unique_id: cockpit_snapshot
+        device_class: timestamp
+        icon: mdi:database-clock-outline
+        value_template: "{{ value_json.generated_at }}"
+        json_attributes:
+          - schema_version
+          - date
+          - valid_until
+          - readiness
+          - recovery
+          - training
+
+template:
+  - binary_sensor:
+      # Off when the answer is too old, from another day, refused, or missing altogether.
+      - name: "Cockpit aktuell"
+        unique_id: cockpit_current
+        icon: mdi:cloud-check-outline
+        state: >-
+          {% set until = as_timestamp(state_attr('sensor.cockpit_datenstand', 'valid_until'), 0) %}
+          {{ until > as_timestamp(now()) }}
+
+  - sensor:
+      - name: "Cockpit Tagesform"
+        unique_id: cockpit_readiness
+        icon: mdi:heart-pulse
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'readiness') or {} %}
+          {{ is_state('binary_sensor.cockpit_aktuell', 'on') and part.status == 'available' }}
+        state: "{{ (state_attr('sensor.cockpit_datenstand', 'readiness') or {}).value }}"
+
+      - name: "Cockpit Tagesform Stufe"
+        unique_id: cockpit_readiness_label
+        icon: mdi:gauge
+        availability: "{{ is_state('binary_sensor.cockpit_aktuell', 'on') }}"
+        state: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'readiness') or {} %}
+          {{ {'available': part.label, 'stale': 'Messwerte veraltet', 'missing': 'Messwerte fehlen'}.get(part.status, 'Nicht verfügbar') }}
+
+      - name: "Cockpit Erholung"
+        unique_id: cockpit_recovery
+        icon: mdi:battery-heart-variant
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'recovery') or {} %}
+          {{ is_state('binary_sensor.cockpit_aktuell', 'on') and part.status == 'available' and part.score is not none }}
+        state: "{{ (state_attr('sensor.cockpit_datenstand', 'recovery') or {}).score }}"
+
+      - name: "Cockpit HRV"
+        unique_id: cockpit_hrv
+        icon: mdi:sine-wave
+        unit_of_measurement: "ms"
+        state_class: measurement
+        availability: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'recovery') or {} %}
+          {{ is_state('binary_sensor.cockpit_aktuell', 'on') and part.status == 'available' and part.hrv_ms is not none }}
+        state: "{{ (state_attr('sensor.cockpit_datenstand', 'recovery') or {}).hrv_ms }}"
+
+      - name: "Cockpit Ruhepuls"
+        unique_id: cockpit_resting_hr
+        icon: mdi:heart-outline
+        unit_of_measurement: "bpm"
+        state_class: measurement
+        availability: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'recovery') or {} %}
+          {{ is_state('binary_sensor.cockpit_aktuell', 'on') and part.status == 'available' and part.resting_hr_bpm is not none }}
+        state: "{{ (state_attr('sensor.cockpit_datenstand', 'recovery') or {}).resting_hr_bpm }}"
+
+      - name: "Cockpit Schlaf"
+        unique_id: cockpit_sleep
+        icon: mdi:sleep
+        device_class: duration
+        unit_of_measurement: "h"
+        state_class: measurement
+        availability: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'recovery') or {} %}
+          {{ is_state('binary_sensor.cockpit_aktuell', 'on') and part.status == 'available' and part.sleep_hours is not none }}
+        state: "{{ (state_attr('sensor.cockpit_datenstand', 'recovery') or {}).sleep_hours }}"
+
+      - name: "Cockpit Training"
+        unique_id: cockpit_training
+        availability: "{{ is_state('binary_sensor.cockpit_aktuell', 'on') }}"
+        icon: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'training') or {} %}
+          {% set icons = {'cycling': 'mdi:bike', 'gym': 'mdi:dumbbell', 'run': 'mdi:run', 'swim': 'mdi:swim', 'mobility': 'mdi:yoga'} %}
+          {% if part.next %}{{ icons.get(part.next.sport, 'mdi:calendar-check') }}
+          {% else %}{{ {'rest': 'mdi:sofa-outline', 'done': 'mdi:check-circle-outline', 'error': 'mdi:alert-circle-outline'}.get(part.status, 'mdi:calendar-blank-outline') }}{% endif %}
+        state: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'training') or {} %}
+          {{ part.next.sport_label if part.next else part.label or 'Nicht verfügbar' }}
+
+      - name: "Cockpit Training Beginn"
+        unique_id: cockpit_training_start
+        icon: mdi:clock-start
+        device_class: timestamp
+        availability: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'training') or {} %}
+          {{ is_state('binary_sensor.cockpit_aktuell', 'on') and (part.next or {}).start is string }}
+        state: "{{ ((state_attr('sensor.cockpit_datenstand', 'training') or {}).next or {}).start }}"
+
+      - name: "Cockpit Training Dauer"
+        unique_id: cockpit_training_duration
+        icon: mdi:timer-outline
+        device_class: duration
+        unit_of_measurement: "min"
+        availability: >-
+          {% set part = state_attr('sensor.cockpit_datenstand', 'training') or {} %}
+          {{ is_state('binary_sensor.cockpit_aktuell', 'on') and (part.next or {}).duration_min is number }}
+        state: "{{ ((state_attr('sensor.cockpit_datenstand', 'training') or {}).next or {}).duration_min }}"

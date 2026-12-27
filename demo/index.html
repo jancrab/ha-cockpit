@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cockpit · Card preview</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#edf2f2; color:#18323a; font:15px/1.45 system-ui,sans-serif;
+    --primary-text-color:#18323a; --secondary-text-color:#50646c; --ha-card-background:#fff;
+    --primary-color:#047a71; --ha-card-border-radius:22px; --ha-card-box-shadow:0 12px 32px #1e494814 }
+  body.dark { color-scheme:dark; background:#0d1820; color:#edf6f6; --primary-text-color:#edf6f6;
+    --secondary-text-color:#aec4cc; --primary-color:#58d4c2; --ha-card-background:#182a34 }
+  main { width:min(100%,960px); margin:auto; padding:clamp(16px,5vw,56px) }
+  h1 { font-size:clamp(24px,4vw,36px); font-weight:600; letter-spacing:-.04em; margin:4px 0 32px }
+  header { letter-spacing:.14em; color:var(--primary-color); font-weight:650; font-size:12px }
+  .columns { display:grid; grid-template-columns:230px minmax(0,1fr); gap:28px; align-items:start }
+  form { display:grid; gap:12px }
+  label { display:grid; gap:4px; font-size:13px }
+  select,input { background:var(--ha-card-background); color:inherit; border:1px solid #809a9b70;
+    min-height:44px; padding:8px; border-radius:10px; font:inherit; width:100% }
+  .check { display:flex; align-items:center; gap:8px; min-height:44px }
+  input[type=checkbox] { width:20px; min-height:20px; accent-color:var(--primary-color) }
+  .stage { display:grid; justify-items:center; min-width:0 }
+  ha-cockpit { display:block; width:min(var(--width,360px),100%); min-width:0 }
+  output { display:block; max-width:440px; margin:20px 0; font-size:13px; color:var(--secondary-text-color); text-align:center }
+  @media(max-width:850px) { .columns { display:flex; flex-direction:column-reverse } .stage,form { width:100% }
+    form { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+</style>
+<main>
+  <header>HOME ASSISTANT &nbsp; / &nbsp; SIMULATED DATA</header>
+  <h1>Cockpit card preview</h1>
+  <div class="columns">
+    <form onsubmit="return false">
+      <label>Scenario<select id="scenario">
+        <option value="cycling">Cycling</option><option value="gym">Strength</option>
+        <option value="rest">Rest day</option><option value="done">Training complete</option>
+        <option value="missing">Missing measurements</option><option value="stale">Old measurements</option>
+        <option value="error">Plan unavailable</option><option value="expired">Expired snapshot</option>
+        <option value="unavailable">Unavailable</option><option value="unknown">Unknown</option>
+        <option value="notFound">Entity missing</option><option value="loading">Loading</option>
+        <option value="unsupported">Wrong sensor</option>
+      </select></label>
+      <label>Width<select id="width"><option>280</option><option selected>360</option><option>480</option></select></label>
+      <label>Layout<select id="layout"><option value="full">Full</option><option value="compact">Compact</option></select></label>
+      <label>Language<select id="language"><option value="en-GB">English</option><option value="de-DE">Deutsch</option></select></label>
+      <label>Title<input id="name" placeholder="Training today"></label>
+      <label class="check"><input type="checkbox" id="dark">Dark mode</label>
+      <label class="check"><input type="checkbox" id="metrics" checked>Recovery metrics</label>
+      <label class="check"><input type="checkbox" id="training" checked>Next workout</label>
+    </form>
+    <div class="stage">
+      <ha-cockpit></ha-cockpit>
+      <output aria-live="polite"></output>
+    </div>
+  </div>
+</main>
+<script src="./preview.js" defer></script>
+</html>

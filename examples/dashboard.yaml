@@ -1,0 +1,79 @@
+# Home Assistant dashboard with built-in cards only. Copy to <config>/dashboards/cockpit.yaml.
+title: Training
+views:
+  - title: Training heute
+    path: training
+    icon: mdi:bike
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Tagesform
+            icon: mdi:heart-pulse
+          - type: gauge
+            entity: sensor.cockpit_tagesform
+            name: Tagesform
+            min: 0
+            max: 100
+            needle: true
+            severity:
+              red: 0
+              yellow: 34
+              green: 67
+            visibility:
+              - condition: numeric_state
+                entity: sensor.cockpit_tagesform
+                above: -1
+          - type: tile
+            entity: sensor.cockpit_tagesform_stufe
+            name: Einstufung
+          - type: tile
+            entity: sensor.cockpit_erholung
+            name: Erholung
+          - type: tile
+            entity: sensor.cockpit_schlaf
+            name: Schlaf
+          - type: tile
+            entity: sensor.cockpit_ruhepuls
+            name: Ruhepuls
+          - type: tile
+            entity: sensor.cockpit_hrv
+            name: HRV
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Nächstes Training heute
+            icon: mdi:calendar-today
+          - type: tile
+            entity: sensor.cockpit_training
+            name: Training
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.cockpit_training_beginn
+            name: Beginn
+            visibility:
+              - condition: state
+                entity: sensor.cockpit_training_beginn
+                state_not: [unavailable, unknown]
+          - type: tile
+            entity: sensor.cockpit_training_dauer
+            name: Dauer
+            visibility:
+              - condition: state
+                entity: sensor.cockpit_training_dauer
+                state_not: [unavailable, unknown]
+          - type: tile
+            entity: sensor.cockpit_datenstand
+            name: Datenstand
+          - type: markdown
+            content: >-
+              **Keine aktuellen Daten.** Cockpit ist nicht erreichbar, der Zugang ist ungültig
+              oder der letzte Stand ist zu alt.
+            visibility:
+              - condition: state
+                entity: binary_sensor.cockpit_aktuell
+                state_not: "on"
