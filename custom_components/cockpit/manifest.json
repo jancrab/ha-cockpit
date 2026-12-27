@@ -1,6 +1,7 @@
 {
   "domain": "cockpit",
   "name": "Cockpit",
+  "categories": ["health_wellbeing"],
   "codeowners": [
     "@jancrab"
   ],

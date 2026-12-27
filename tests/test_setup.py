@@ -77,6 +77,14 @@ async def test_redirect_sensors_refresh_and_removal(hass, aioclient_mock):
     assert hass.states.get("sensor.cockpit_tagesform").state == "82"
     assert hass.states.get("binary_sensor.cockpit_aktuell").state == "on"
     assert len(hass.states.async_entity_ids("sensor")) == 10
+    # A reload must reuse the saved authorization without involving a browser.
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(URL + SNAPSHOT, json=payload())
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.cockpit_tagesform").state == "82"
+    assert len(hass.states.async_entity_ids("sensor")) == 10
+    assert all(str(call[1]) == URL + SNAPSHOT for call in aioclient_mock.mock_calls)
     # Expire the access token so HA must renew it before the next snapshot.
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, "token": {**entry.data["token"], "expires_at": 0}}
@@ -100,6 +108,27 @@ async def test_cancel_no_entry(hass, aioclient_mock):
     result = await flow.async_configure(state["flow_id"])
     assert result["type"] is FlowResultType.ABORT
     assert not hass.config_entries.async_entries(DOMAIN)
+
+
+async def test_temporary_outage_recovers_without_reauthentication(hass, aioclient_mock):
+    state = await begin(hass, aioclient_mock)
+    flow = hass.config_entries.flow
+    aioclient_mock.post(URL + AUTH + "/token", json=TOKEN)
+    aioclient_mock.get(URL + SNAPSHOT, json=payload())
+    await flow.async_configure(state["flow_id"], {"state": state, "code": "initial"})
+    entry = (await flow.async_configure(state["flow_id"]))["result"]
+    await hass.async_block_till_done()
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(URL + SNAPSHOT, status=503)
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get("sensor.cockpit_tagesform").state == "unavailable"
+    assert hass.states.get("binary_sensor.cockpit_aktuell").state == "off"
+    assert not flow.async_progress_by_handler(DOMAIN)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(URL + SNAPSHOT, json=payload())
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get("sensor.cockpit_tagesform").state == "82"
+    assert hass.states.get("binary_sensor.cockpit_aktuell").state == "on"
 
 
 async def test_revocation_and_browser_reauthentication(hass, aioclient_mock):
