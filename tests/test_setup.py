@@ -11,7 +11,6 @@ from custom_components.cockpit.model import day
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import config_entry_oauth2_flow as oauth
-
 from homeassistant.util import dt as dt_util
 
 URL = "https://cockpit.example"
