@@ -7,7 +7,7 @@ Home Assistant loads `custom_components/cockpit`. Keep the manifest version, HAC
 On Linux with Python 3.14 in a virtual environment, run
 
 ```sh
-python -m pip install pytest-homeassistant-custom-component==0.13.375
+python -m pip install -r requirements-test.txt
 python -m pytest -q tests
 ```
 

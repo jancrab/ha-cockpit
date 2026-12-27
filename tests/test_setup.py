@@ -11,7 +11,7 @@ from custom_components.cockpit.model import day
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import config_entry_oauth2_flow as oauth
-from homeassistant.setup import async_setup_component
+
 from homeassistant.util import dt as dt_util
 
 URL = "https://cockpit.example"
@@ -41,7 +41,8 @@ def payload():
 
 
 async def begin(hass, http):
-    assert await async_setup_component(hass, "my", {})
+    # Exercise HA OAuth without starting the entire frontend in a unit test.
+    hass.config.components.add("my")
     http.get(URL + "/healthz", json=HEALTH)
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
